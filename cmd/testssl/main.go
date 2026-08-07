@@ -219,11 +219,12 @@ func scanTarget(cfg *config.Config, sink output.Sink) error {
 	}
 
 	if cfg.IP == "one" {
-		// --ip one: use first DNS result only.
-		ip, err := scanner.ResolveIP(cfg.Host)
+		// --ip one: use first DNS result only, respecting -4/-6 family filter.
+		ips, err := scanner.ResolveAllIPs(cfg.Host, cfg.IPv4Only, cfg.IPv6Only)
 		if err != nil {
 			return err
 		}
+		ip := ips[0]
 		cfg.IP = ip
 		sink.PrintTarget(cfg.Host, cfg.Port, ip)
 		run := scanner.NewRunner(cfg.Host, cfg.Port, ip, sink)

@@ -35,7 +35,22 @@ func (o *Options) addr() string {
 	if o.IP != "" {
 		host = o.IP
 	}
-	return fmt.Sprintf("%s:%d", host, o.Port)
+	return net.JoinHostPort(host, fmt.Sprintf("%d", o.Port))
+}
+
+// network returns "tcp4" or "tcp6" when the IP is known, otherwise "tcp".
+// Using an explicit family prevents the OS from quietly choosing IPv4 when an IPv6
+// address was requested (or vice-versa) on dual-stack systems.
+func (o *Options) network() string {
+	if o.IP != "" {
+		if ip := net.ParseIP(o.IP); ip != nil {
+			if ip.To4() == nil {
+				return "tcp6"
+			}
+			return "tcp4"
+		}
+	}
+	return "tcp"
 }
 
 func (o *Options) sni() string {
@@ -71,7 +86,7 @@ func Dial(opts Options) (*tls.Conn, *tls.ConnectionState, error) {
 	}
 
 	dialer := &net.Dialer{Timeout: opts.timeout()}
-	conn, err := tls.DialWithDialer(dialer, "tcp", opts.addr(), tlsCfg)
+	conn, err := tls.DialWithDialer(dialer, opts.network(), opts.addr(), tlsCfg)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -82,7 +97,7 @@ func Dial(opts Options) (*tls.Conn, *tls.ConnectionState, error) {
 // DialTCP opens a plain TCP connection (used by the raw probe layer and STARTTLS).
 func DialTCP(opts Options) (net.Conn, error) {
 	dialer := &net.Dialer{Timeout: opts.timeout()}
-	return dialer.Dial("tcp", opts.addr())
+	return dialer.Dial(opts.network(), opts.addr())
 }
 
 // UpgradeTLS wraps an existing net.Conn in TLS (used after STARTTLS negotiation).

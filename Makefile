@@ -21,7 +21,7 @@ all: build lint test
 #: compile for the current platform
 build:
 	$(call PROMPT, $@)
-	go build -ldflags "$(LDFLAGS)" -o bin/$(BINARY) .
+	go build -ldflags "$(LDFLAGS)" -o bin/$(BINARY) ./cmd/testssl
 
 #: run all linters
 lint:
